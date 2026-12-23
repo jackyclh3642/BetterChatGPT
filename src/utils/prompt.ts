@@ -1,25 +1,103 @@
-import { Prompt } from '@type/prompt';
+import { Prompt, PromptProfile } from '@type/prompt';
 import { getToday } from './date';
+import { v4 as uuidv4 } from 'uuid';
 
 import Papa from 'papaparse';
-import { quotes } from 'html2canvas/dist/types/css/property-descriptors/quotes';
 
-export const importPromptCSV = (csvString: string, header: boolean = true) => {
+export const getActivePrompts = (
+  profiles: PromptProfile[],
+  activeProfileId: string
+): Prompt[] => {
+  const profile =
+    profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0];
+  return profile?.prompts ?? [];
+};
+
+export const importPromptsIntoProfiles = (
+  profiles: PromptProfile[],
+  activeProfileId: string,
+  csvString: string
+): PromptProfile[] => {
   const results = Papa.parse(csvString, {
-    header,
+    header: true,
     delimiter: ',',
     newline: '\n',
     skipEmptyLines: true,
   });
+  const fields = (results.meta.fields ?? []).map((field) =>
+    field.trim().toLowerCase()
+  );
+  const hasNamedColumns =
+    fields.includes('name') && fields.includes('prompt');
+  const hasProfileColumn = fields.includes('profile');
 
-  return results.data as Record<string, string>[];
+  const getValue = (row: Record<string, string>, key: string) => {
+    const actualKey = Object.keys(row).find(
+      (column) => column.trim().toLowerCase() === key
+    );
+    return actualKey ? row[actualKey] : '';
+  };
+
+  const updatedProfiles = profiles.map((profile) => ({
+    ...profile,
+    prompts: [...profile.prompts],
+  }));
+  if (updatedProfiles.length === 0) {
+    updatedProfiles.push({ id: uuidv4(), name: 'Default', prompts: [] });
+  }
+
+  const findOrCreateProfile = (name: string) => {
+    let profile = updatedProfiles.find(
+      (profile) => profile.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    if (!profile) {
+      profile = { id: uuidv4(), name, prompts: [] };
+      updatedProfiles.push(profile);
+    }
+    return profile;
+  };
+
+  (results.data as Record<string, string>[]).forEach((row) => {
+    let profileName: string | undefined;
+    let name: string;
+    let prompt: string;
+
+    if (hasNamedColumns || hasProfileColumn) {
+      profileName = hasProfileColumn
+        ? getValue(row, 'profile').trim() || undefined
+        : undefined;
+      name = getValue(row, 'name');
+      prompt = getValue(row, 'prompt');
+    } else {
+      const columns = Object.values(row);
+      name = columns[0] ?? '';
+      prompt = columns[1] ?? '';
+    }
+
+    const profile = profileName
+      ? findOrCreateProfile(profileName)
+      : updatedProfiles.find((profile) => profile.id === activeProfileId) ??
+        updatedProfiles[0];
+
+    profile.prompts.push({
+      id: uuidv4(),
+      name,
+      prompt,
+    });
+  });
+
+  return updatedProfiles;
 };
 
-export const exportPrompts = (prompts: Prompt[]) => {
-  const csvString = Papa.unparse(
-    prompts.map((prompt) => ({ name: prompt.name, prompt: prompt.prompt })),
-    {quotes: true}
+export const exportPrompts = (profiles: PromptProfile[]) => {
+  const rows = profiles.flatMap((profile) =>
+    profile.prompts.map((prompt) => ({
+      profile: profile.name,
+      name: prompt.name,
+      prompt: prompt.prompt,
+    }))
   );
+  const csvString = Papa.unparse(rows, { quotes: true });
 
   const blob = new Blob([csvString], {
     type: 'text/csv;charset=utf-8;',

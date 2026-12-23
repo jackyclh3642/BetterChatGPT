@@ -1,18 +1,38 @@
 import { StoreSlice } from './store';
-import { Prompt } from '@type/prompt';
+import { PromptProfile } from '@type/prompt';
 import defaultPrompts from '@constants/prompt';
 
+export const DEFAULT_PROMPT_PROFILE_ID = 'default';
+export const DEFAULT_PROMPT_PROFILE_NAME = 'Default';
+
+export const createDefaultPromptProfiles = (): PromptProfile[] => [
+  {
+    id: DEFAULT_PROMPT_PROFILE_ID,
+    name: DEFAULT_PROMPT_PROFILE_NAME,
+    prompts: defaultPrompts,
+  },
+];
+
 export interface PromptSlice {
-  prompts: Prompt[];
-  setPrompts: (commandPrompt: Prompt[]) => void;
+  promptProfiles: PromptProfile[];
+  activePromptProfileId: string;
+  setPromptProfiles: (promptProfiles: PromptProfile[]) => void;
+  setActivePromptProfileId: (activePromptProfileId: string) => void;
 }
 
 export const createPromptSlice: StoreSlice<PromptSlice> = (set, get) => ({
-  prompts: defaultPrompts,
-  setPrompts: (prompts: Prompt[]) => {
+  promptProfiles: createDefaultPromptProfiles(),
+  activePromptProfileId: DEFAULT_PROMPT_PROFILE_ID,
+  setPromptProfiles: (promptProfiles: PromptProfile[]) => {
     set((prev: PromptSlice) => ({
       ...prev,
-      prompts: prompts,
+      promptProfiles: promptProfiles,
+    }));
+  },
+  setActivePromptProfileId: (activePromptProfileId: string) => {
+    set((prev: PromptSlice) => ({
+      ...prev,
+      activePromptProfileId: activePromptProfileId,
     }));
   },
 });

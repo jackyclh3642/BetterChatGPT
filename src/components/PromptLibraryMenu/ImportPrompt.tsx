@@ -1,11 +1,18 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { v4 as uuidv4 } from 'uuid';
-import useStore from '@store/store';
 
-import { importPromptCSV } from '@utils/prompt';
+import { PromptProfile } from '@type/prompt';
+import { importPromptsIntoProfiles } from '@utils/prompt';
 
-const ImportPrompt = () => {
+const ImportPrompt = ({
+  profiles,
+  activeProfileId,
+  onChange,
+}: {
+  profiles: PromptProfile[];
+  activeProfileId: string;
+  onChange: (profiles: PromptProfile[]) => void;
+}) => {
   const { t } = useTranslation();
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -24,21 +31,12 @@ const ImportPrompt = () => {
         const csvString = event.target?.result as string;
 
         try {
-          const results = importPromptCSV(csvString);
-
-          const prompts = useStore.getState().prompts;
-          const setPrompts = useStore.getState().setPrompts;
-
-          const newPrompts = results.map((data) => {
-            const columns = Object.values(data);
-            return {
-              id: uuidv4(),
-              name: columns[0],
-              prompt: columns[1],
-            };
-          });
-
-          setPrompts(prompts.concat(newPrompts));
+          const updatedProfiles = importPromptsIntoProfiles(
+            profiles,
+            activeProfileId,
+            csvString
+          );
+          onChange(updatedProfiles);
 
           setAlert({ message: 'Succesfully imported!', success: true });
         } catch (error: unknown) {
@@ -51,7 +49,7 @@ const ImportPrompt = () => {
   };
 
   return (
-    <div>
+    <div className='mt-4'>
       <label className='block mb-2 text-sm font-medium text-gray-900 dark:text-gray-300'>
         {t('import')} (CSV)
       </label>

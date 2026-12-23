@@ -11,6 +11,7 @@ import {
   PromptEngineeringPreviewOutput,
 } from '@utils/promptEngineering';
 import { getMessages } from '@utils/chat';
+import { getActivePrompts } from '@utils/prompt';
 import { limitMessageTokens } from '@utils/messageUtils';
 import { simpleMustache } from '@utils/chat';
 import { ChatInterface } from '@type/chat';
@@ -69,7 +70,10 @@ const PromptEngineeringMenuPopUp = ({
     const state = useStore.getState();
     const currentChatIndex = state.currentChatIndex;
     const chats = state.chats;
-    const prompts = state.prompts;
+    const prompts = getActivePrompts(
+      state.promptProfiles,
+      state.activePromptProfileId
+    );
     const dummyChats: ChatInterface[] = JSON.parse(JSON.stringify(chats));
 
     if (!chats || currentChatIndex < 0 || currentChatIndex >= chats.length) {

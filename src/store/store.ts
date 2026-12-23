@@ -4,7 +4,14 @@ import { ChatSlice, createChatSlice } from './chat-slice';
 import { InputSlice, createInputSlice } from './input-slice';
 import { AuthSlice, createAuthSlice } from './auth-slice';
 import { ConfigSlice, createConfigSlice } from './config-slice';
-import { PromptSlice, createPromptSlice } from './prompt-slice';
+import {
+  PromptSlice,
+  createPromptSlice,
+  DEFAULT_PROMPT_PROFILE_ID,
+  DEFAULT_PROMPT_PROFILE_NAME,
+  createDefaultPromptProfiles,
+} from './prompt-slice';
+import { PromptProfile } from '@type/prompt';
 import { ToastSlice, createToastSlice } from './toast-slice';
 import localforage from 'localforage';
 import { ChatInterface } from '@type/chat';
@@ -52,7 +59,8 @@ export const createPartializedState = (state: StoreState) => ({
   theme: state.theme,
   autoTitle: state.autoTitle,
   advancedMode: state.advancedMode,
-  prompts: state.prompts,
+  promptProfiles: state.promptProfiles,
+  activePromptProfileId: state.activePromptProfileId,
   defaultChatConfig: state.defaultChatConfig,
   defaultSystemMessage: state.defaultSystemMessage,
   hideMenuOptions: state.hideMenuOptions,
@@ -86,6 +94,28 @@ type JsonStorageOptions = {
   replacer?: (key: string, value: unknown) => unknown
 }
 
+const migratePromptProfiles = (state: any) => {
+  if (!Array.isArray(state.promptProfiles) || state.promptProfiles.length === 0) {
+    const defaultProfile = createDefaultPromptProfiles()[0];
+    state.promptProfiles = [
+      {
+        ...defaultProfile,
+        id: DEFAULT_PROMPT_PROFILE_ID,
+        name: DEFAULT_PROMPT_PROFILE_NAME,
+        prompts: Array.isArray(state.prompts) ? state.prompts : defaultProfile.prompts,
+      },
+    ];
+    state.activePromptProfileId = DEFAULT_PROMPT_PROFILE_ID;
+  } else if (
+    !state.promptProfiles.some(
+      (profile: PromptProfile) => profile.id === state.activePromptProfileId
+    )
+  ) {
+    state.activePromptProfileId = state.promptProfiles[0].id;
+  }
+  delete state.prompts;
+};
+
 export function customJSONStorage(
   getStorage: () => StateStorage,
   options?: JsonStorageOptions,
@@ -110,6 +140,7 @@ export function customJSONStorage(
       return str.then((value) => {
         if (value === null) return null
         const obj = JSON.parse(value, options?.reviver) as StorageValue<partializedStateUnhydrated>
+        if (obj.state) migratePromptProfiles(obj.state);
         // console.log('obj', obj)
         //hydrate the chats from the storage
         if (obj.state.chatsID) {

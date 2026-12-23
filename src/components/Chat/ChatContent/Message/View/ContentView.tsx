@@ -33,6 +33,7 @@ import MarkdownModeButton from './Button/MarkdownModeButton';
 
 import CodeBlock from '../CodeBlock';
 import { getMessages, simpleMustache } from '@utils/chat';
+import { getActivePrompts } from '@utils/prompt';
 import LeftButton from './Button/LeftButton';
 import RightButton from './Button/RightButton';
 import { Role } from '@type/chat';
@@ -68,7 +69,9 @@ const ContentView = memo(
         state.chats ? getMessages(state.chats[state.currentChatIndex]) : []
     );
     const generating = useStore((state) => state.generating);
-    const prompts = useStore((state) => state.prompts);
+    const promptProfiles = useStore((state) => state.promptProfiles);
+    const activePromptProfileId = useStore((state) => state.activePromptProfileId);
+    const prompts = getActivePrompts(promptProfiles, activePromptProfileId);
 
     const renderedContent = simpleMustache(content, prompts);
 

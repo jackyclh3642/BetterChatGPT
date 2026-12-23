@@ -8,6 +8,7 @@ import { limitMessageTokens, updateTotalTokenUsed } from '@utils/messageUtils';
 import { _defaultChatConfig } from '@constants/chat';
 import { officialAPIEndpoint } from '@constants/auth';
 import { getMessages, simpleMustache } from '@utils/chat';
+import { getActivePrompts } from '@utils/prompt';
 import { runPromptEngineeringScript, createPostProcessingScriptRunner } from '@utils/promptEngineering';
 import { get, last, update } from 'lodash';
 
@@ -27,7 +28,9 @@ const useSubmit = () => {
   const systemJailbreak = useStore((state) => state.systemJailbreak);
   const squashSystemMessages = useStore((state) => state.squashSystemMessages);
   const simulateThinking = useStore((state) => state.simulateThinking);
-  const prompts = useStore((state) => state.prompts);
+  const promptProfiles = useStore((state) => state.promptProfiles);
+  const activePromptProfileId = useStore((state) => state.activePromptProfileId);
+  const prompts = getActivePrompts(promptProfiles, activePromptProfileId);
   const promptEngineeringEnabled = useStore((state) => state.promptEngineeringEnabled);
   const promptEngineeringScript = useStore((state) => state.promptEngineeringScript);
   const postProcessingEnabled = useStore((state) => state.postProcessingEnabled);

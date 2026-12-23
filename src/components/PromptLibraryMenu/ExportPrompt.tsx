@@ -1,11 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import useStore from '@store/store';
+import { PromptProfile } from '@type/prompt';
 import { exportPrompts } from '@utils/prompt';
 
-const ExportPrompt = () => {
+const ExportPrompt = ({ profiles }: { profiles: PromptProfile[] }) => {
   const { t } = useTranslation();
-  const prompts = useStore.getState().prompts;
 
   return (
     <div className='mt-4'>
@@ -15,7 +14,7 @@ const ExportPrompt = () => {
       <button
         className='btn btn-small btn-primary'
         onClick={() => {
-          exportPrompts(prompts);
+          exportPrompts(profiles);
         }}
         aria-label={t('export') as string}
       >

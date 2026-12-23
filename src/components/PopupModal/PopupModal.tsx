@@ -9,6 +9,7 @@ const PopupModal = ({
   message,
   setIsModalOpen,
   handleConfirm,
+  handleApply,
   handleClose,
   handleClickBackdrop,
   cancelButton = true,
@@ -19,6 +20,7 @@ const PopupModal = ({
   message?: string;
   setIsModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
   handleConfirm?: () => void;
+  handleApply?: () => void;
   handleClose?: () => void;
   handleClickBackdrop?: () => void;
   cancelButton?: boolean;
@@ -68,6 +70,16 @@ const PopupModal = ({
             {children}
 
             <div className='flex items-center justify-center p-6 gap-4'>
+              {handleApply && (
+                <button
+                  type='button'
+                  className='btn btn-neutral'
+                  onClick={handleApply}
+                  aria-label='apply'
+                >
+                  {t('apply', { defaultValue: 'Apply' })}
+                </button>
+              )}
               {handleConfirm && (
                 <button
                   type='button'
