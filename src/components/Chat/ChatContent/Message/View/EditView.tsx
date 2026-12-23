@@ -116,22 +116,31 @@ const EditView = ({
       let pointer = 0;
       let insideQuotes = false;
 
+      // Find the nearest straight or chinese quote, respecting opening/closing style
+      const findQuote = (from: number, closing: boolean): number => {
+        const candidates = closing ? ['"', '”'] : ['"', '“'];
+        return candidates.reduce((best, char) => {
+          const index = input.indexOf(char, from);
+          return index !== -1 && (best === -1 || index < best) ? index : best;
+        }, -1);
+      };
+
       while (true) {
         if (insideQuotes) {
-          const nextQuote = input.indexOf('"', pointer);
+          const nextQuote = findQuote(pointer, true);
           if (nextQuote === -1) {
             // This one should not happen, but just in case
             output += input.slice(pointer).trim();
             break;
           } else {
             // The pointer must point behind the starting quote, otherwise it will match the same quote again
-            output += input.slice(pointer, nextQuote).trim() + '"';
+            output += input.slice(pointer, nextQuote).trim() + input[nextQuote];
             pointer = nextQuote+1;
             insideQuotes = false;
           }
 
         } else {
-          const nextQuote = input.indexOf('"', pointer);
+          const nextQuote = findQuote(pointer, false);
           const nextNewline = input.indexOf('\n', pointer);
 
           let message: string;
@@ -148,7 +157,7 @@ const EditView = ({
             pointer = nextNewline+1;
           } else {
             message = input.slice(pointer, nextQuote).trim();
-            prefix = ' "';
+            prefix = ' ' + input[nextQuote];
             pointer = nextQuote+1;
             insideQuotes = true;
           }
