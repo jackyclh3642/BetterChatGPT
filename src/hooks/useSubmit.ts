@@ -8,7 +8,7 @@ import { limitMessageTokens, updateTotalTokenUsed } from '@utils/messageUtils';
 import { _defaultChatConfig } from '@constants/chat';
 import { officialAPIEndpoint } from '@constants/auth';
 import { getMessages, simpleMustache } from '@utils/chat';
-import { runPromptEngineeringScript, runPostProcessingScript } from '@utils/promptEngineering';
+import { runPromptEngineeringScript, createPostProcessingScriptRunner } from '@utils/promptEngineering';
 import { get, last, update } from 'lodash';
 
 type ReadingThinkingState = "reading" | "not_reading" | "finished";
@@ -294,6 +294,7 @@ const useSubmit = () => {
           
         const reader = stream.getReader();
         if (postProcessingEnabled && postProcessingScript.trim()) {
+          const runPostProcessingScript = createPostProcessingScriptRunner(postProcessingScript);
           let reading = true;
           let partial = '';
           while (reading && useStore.getState().generating) {
@@ -339,7 +340,7 @@ const useSubmit = () => {
 
               let updatedMessage = originalMessage;
               if (postProcessingEnabled && postProcessingScript.trim()) {
-                updatedMessage = runPostProcessingScript(postProcessingScript, {
+                updatedMessage = runPostProcessingScript({
                   originalMessage,
                   delta,
                 });

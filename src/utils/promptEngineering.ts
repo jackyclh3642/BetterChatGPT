@@ -50,37 +50,41 @@ export interface PromptEngineeringPreviewOutput {
  * Returns either { messages } or { body }.
  */
 /**
- * Runs the user-provided post processing script in a sandboxed Function.
- * Takes originalMessage and delta, returns the updated message.
+ * Creates a post processing script runner. The script runs in a sandboxed
+ * Function and receives originalMessage and delta, returning the updated
+ * message. A `buffer` string is kept live across runs for the lifetime of
+ * the runner.
  */
-export const runPostProcessingScript = (
-  script: string,
-  context: PostProcessingContext
-): MessageInterface => {
-  const fn = new Function(
-    'originalMessage',
-    'delta',
+export const createPostProcessingScriptRunner = (script: string) => {
+  const factory = new Function(
     `
 "use strict";
+let buffer = '';
+return function(originalMessage, delta) {
 ${script}
+};
 `
   );
 
-  const result = fn(context.originalMessage, context.delta);
+  const fn = factory();
 
-  if (result === undefined || result === null) {
-    throw new Error(
-      'Post processing script did not return anything. Return the updated message object.'
-    );
-  }
+  return (context: PostProcessingContext): MessageInterface => {
+    const result = fn(context.originalMessage, context.delta);
 
-  if (typeof result !== 'object') {
-    throw new Error(
-      'Post processing script must return an object (the updated message).'
-    );
-  }
+    if (result === undefined || result === null) {
+      throw new Error(
+        'Post processing script did not return anything. Return the updated message object.'
+      );
+    }
 
-  return result as MessageInterface;
+    if (typeof result !== 'object') {
+      throw new Error(
+        'Post processing script must return an object (the updated message).'
+      );
+    }
+
+    return result as MessageInterface;
+  };
 };
 
 /**
@@ -110,6 +114,7 @@ export const previewPostProcessingScript = (
     'console',
     `
 "use strict";
+let buffer = '';
 ${script}
 `
   );

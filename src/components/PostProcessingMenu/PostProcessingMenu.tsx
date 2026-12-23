@@ -106,6 +106,7 @@ const PostProcessingMenuPopUp = ({
                 insertTemplate(`// Available:
 //   originalMessage - The current last assistant message {role, content, alt, ...}
 //   delta           - The incoming chunk {content: string, alt: string, toolCalls: array}
+//   buffer          - Persistent string state between chunks (initially '')
 // Return: the updated message object.
 
 return {
