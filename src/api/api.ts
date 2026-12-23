@@ -168,7 +168,13 @@ export const getChatCompletionStream = async (
   }
 
   // @ts-ignore
-  body.messages = body.messages.map((message) => ({role: message.role, content: message.content}));
+  body.messages = body.messages.map((message) => ({
+    role: message.role,
+    content: message.content,
+    ...(message.thoughtSignature !== undefined && {
+      thoughtSignature: message.thoughtSignature,
+    }),
+  }));
 
   // console.log(body)
 
