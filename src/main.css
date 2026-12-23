@@ -237,6 +237,8 @@
 
   .markdown em {
     @apply dark:text-zinc-400;
+    /* Keep real italics (e.g. English) but don't fake an oblique for CJK glyphs */
+    font-synthesis: none;
   }
 }
 
