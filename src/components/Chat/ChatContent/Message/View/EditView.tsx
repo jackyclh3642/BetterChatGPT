@@ -10,6 +10,7 @@ import PopupModal from '@components/PopupModal';
 import TokenCount from '@components/TokenCount';
 import CommandPrompt from '../CommandPrompt';
 import { getMessages } from '@utils/chat';
+import { getActivePrompts, getMustachePromptName } from '@utils/prompt';
 import { set } from 'lodash';
 import { use } from 'i18next';
 
@@ -30,8 +31,25 @@ const EditView = ({
   const setChats = useStore((state) => state.setChats);
   const currentChatIndex = useStore((state) => state.currentChatIndex);
   const advancedMode = useStore((state) => state.advancedMode);
+  const promptProfiles = useStore((state) => state.promptProfiles);
+  const activePromptProfileId = useStore(
+    (state) => state.activePromptProfileId
+  );
+  const setPromptProfiles = useStore((state) => state.setPromptProfiles);
 
-  const [_content, _setContent] = useState<string>(content);
+  // When a non-sticky message with an identifier is nothing but a mustache
+  // reference, editing it edits the referenced prompt instead.
+  const promptName = !sticky && identifier ? getMustachePromptName(content) : null;
+  const editPrompt = promptName
+    ? getActivePrompts(promptProfiles, activePromptProfileId).find(
+        (prompt) => prompt.name === promptName
+      )
+    : undefined;
+  const [_isPromptEdit, _setIsPromptEdit] = useState<boolean>(!!editPrompt);
+
+  const [_content, _setContent] = useState<string>(
+    editPrompt ? editPrompt.prompt : content
+  );
   const [_identifier, _setIdentifier] = useState<string>(identifier || '');
   const [_showIdentifier, _setShowIdentifier] = useState<boolean>(!!identifier);
   // const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -90,7 +108,7 @@ const EditView = ({
     // }
     parentMessage.children.push({
       role: updatedMessages[messageIndex].role,
-      content: _content,
+      content: _isPromptEdit ? content : _content,
       childId: -1,
       children: [],
       favorite: false,
@@ -206,6 +224,21 @@ const EditView = ({
       }
       // also standardize the newlines
       formatted = output.replace(/\n{1,}/g, '\n\n').trim();
+    }
+
+    if (_isPromptEdit && editPrompt) {
+      setPromptProfiles(
+        promptProfiles.map((profile) => ({
+          ...profile,
+          prompts: profile.prompts.map((prompt) =>
+            prompt.id === editPrompt.id
+              ? { ...prompt, prompt: formatted }
+              : prompt
+          ),
+        }))
+      );
+      setIsEdit(false);
+      return;
     }
 
     // const updatedMessages = updatedChats[currentChatIndex].messages;
@@ -344,9 +377,42 @@ const EditView = ({
             />
           </div>
         )}
+        {editPrompt && (
+          <button
+            type='button'
+            onClick={() => {
+              const next = !_isPromptEdit;
+              _setIsPromptEdit(next);
+              _setContent(next ? editPrompt.prompt : content);
+            }}
+            className={`flex items-center gap-1.5 px-1 w-fit text-[10px] font-mono uppercase tracking-wider transition-colors ${
+              _isPromptEdit
+                ? 'text-blue-600 dark:text-blue-400 hover:text-blue-500'
+                : 'text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400'
+            }`}
+            title={
+              _isPromptEdit
+                ? 'Editing the referenced prompt — click to edit the message instead'
+                : 'Click to edit the referenced prompt'
+            }
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                _isPromptEdit
+                  ? 'bg-blue-500 animate-pulse'
+                  : 'border border-current'
+              }`}
+            />
+            {_isPromptEdit
+              ? `Editing prompt: ${promptName}`
+              : `Edit prompt: ${promptName}`}
+          </button>
+        )}
         <textarea
           ref={textareaRef}
-          className='m-0 resize-none rounded-lg bg-transparent overflow-y-hidden focus:ring-0 focus-visible:ring-0 leading-7 w-full placeholder:text-gray-500/40'
+          className={`m-0 resize-none rounded-lg bg-transparent overflow-y-hidden focus:ring-0 focus-visible:ring-0 leading-7 w-full placeholder:text-gray-500/40 ${
+            _isPromptEdit ? 'border-l-2 border-blue-400 pl-2' : ''
+          }`}
           onChange={(e) => {
             _setContent(e.target.value);
           }}

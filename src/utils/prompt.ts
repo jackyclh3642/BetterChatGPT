@@ -13,6 +13,15 @@ export const getActivePrompts = (
   return profile?.prompts ?? [];
 };
 
+/**
+ * Returns the prompt name if `content` consists solely of a single mustache
+ * reference (e.g. `{{ my prompt }}`), otherwise null.
+ */
+export const getMustachePromptName = (content: string): string | null => {
+  const match = content.trim().match(/^\{\{\s*(.+?)\s*\}\}$/);
+  return match ? match[1] : null;
+};
+
 export const importPromptsIntoProfiles = (
   profiles: PromptProfile[],
   activeProfileId: string,
