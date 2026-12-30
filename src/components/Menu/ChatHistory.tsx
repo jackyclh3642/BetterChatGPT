@@ -25,10 +25,12 @@ const ChatHistory = React.memo(
     title,
     chatIndex,
     messageCount,
+    longestChain,
   }: {
     title: string;
     chatIndex: number;
     messageCount: number;
+    longestChain: number;
   }) => {
     const initialiseNewChat = useInitialiseNewChat();
     const setCurrentChatIndex = useStore((state) => state.setCurrentChatIndex);
@@ -138,9 +140,9 @@ const ChatHistory = React.memo(
         {messageCount > 0 && (
           <span
             className='relative z-20 shrink-0 text-[10px] leading-none text-gray-500 tabular-nums'
-            title={`${messageCount} messages (all branches)`}
+            title={`${messageCount} messages (all branches), longest chain ${longestChain}`}
           >
-            {messageCount}
+            {messageCount} · {longestChain}
           </span>
         )}
         {active && (

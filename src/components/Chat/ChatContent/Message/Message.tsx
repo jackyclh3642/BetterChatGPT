@@ -10,10 +10,16 @@ import RoleSelector from './RoleSelector';
 import LeftButton from './View/Button/LeftButton';
 import RightButton from './View/Button/RightButton';
 import useSubmit from '@hooks/useSubmit';
-import { getMessages } from '@utils/chat';
+import {
+  getDeepestChain,
+  getMessages,
+  getNextDeepestChain,
+} from '@utils/chat';
 import RefreshButton from './View/Button/RefreshButton';
 import BookmarkButton from './View/Button/BookmarkButton';
 import JumpIntoButton from './View/Button/JumpIntoButton';
+import DeepestChainButton from './View/Button/DeepestChainButton';
+import NextDeepestChainButton from './View/Button/NextDeepestChainButton';
 import RightMostButton from './View/Button/RightMostButton';
 import ShowAltButton from './View/Button/ShowAltButton';
 
@@ -42,6 +48,9 @@ const Message = React.memo(
   }) => {
     const hideSideMenu = useStore((state) => state.hideSideMenu);
     const advancedMode = useStore((state) => state.advancedMode);
+    const hideIdentifierMessages = useStore(
+      (state) => state.hideIdentifierMessages
+    );
     
     const generating = useStore((state) => state.generating);
     const setChats = useStore((state) => state.setChats);
@@ -112,6 +121,40 @@ const Message = React.memo(
       }
       setChats(updatedChats);
     }
+
+    const handleJumpDeepest = () => {
+      if (generating) return;
+      const updatedChats: ChatInterface[] = JSON.parse(
+        JSON.stringify(useStore.getState().chats)
+      );
+      let currentMessage = getMessages(updatedChats[currentChatIndex])[messageIndex];
+      for (const id of getDeepestChain(
+        currentMessage,
+        useStore.getState().hideIdentifierMessages
+      )) {
+        currentMessage.childId = id;
+        currentMessage = currentMessage.children[id];
+      }
+      setChats(updatedChats);
+    };
+
+    const handleJumpNextDeepest = () => {
+      if (generating) return;
+      const updatedChats: ChatInterface[] = JSON.parse(
+        JSON.stringify(useStore.getState().chats)
+      );
+      let currentMessage = getMessages(updatedChats[currentChatIndex])[messageIndex];
+      const chain = getNextDeepestChain(
+        currentMessage,
+        useStore.getState().hideIdentifierMessages
+      );
+      if (!chain) return;
+      for (const id of chain) {
+        currentMessage.childId = id;
+        currentMessage = currentMessage.children[id];
+      }
+      setChats(updatedChats);
+    };
 
     const handleMoveLeft = () => {
       if (generating) return;
@@ -226,6 +269,8 @@ const Message = React.memo(
               <div className='grow'></div>
               {!sticky && <>
                 <div className='self-center'><JumpIntoButton onClick={handleJumpInto} canJumpInto={getNextFavoriteMessageChain().length > 0}/></div>
+                <div className='self-center'><DeepestChainButton onClick={handleJumpDeepest} canJump={getDeepestChain(messages[messageIndex], hideIdentifierMessages).length > 0}/></div>
+                <div className='self-center'><NextDeepestChainButton onClick={handleJumpNextDeepest} canJump={getNextDeepestChain(messages[messageIndex], hideIdentifierMessages) !== null}/></div>
               </>}
 
               {/* Todo: to refactor this into its own component */}

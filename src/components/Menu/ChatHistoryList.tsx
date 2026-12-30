@@ -5,7 +5,7 @@ import { shallow } from 'zustand/shallow';
 import ChatFolder from './ChatFolder';
 import ChatHistory from './ChatHistory';
 import ChatSearch from './ChatSearch';
-import { getMessageCount } from '@utils/chat';
+import { getLongestChainLength, getMessageCount } from '@utils/chat';
 
 import {
   ChatHistoryInterface,
@@ -21,6 +21,9 @@ const ChatHistoryList = () => {
   const chatTitles = useStore(
     (state) => state.chats?.map((chat) => chat.title),
     shallow
+  );
+  const hideIdentifierMessages = useStore(
+    (state) => state.hideIdentifierMessages
   );
 
   const [isHover, setIsHover] = useState<boolean>(false);
@@ -41,6 +44,7 @@ const ChatHistoryList = () => {
     const _noFolders: ChatHistoryInterface[] = [];
     const chats = useStore.getState().chats;
     const folders = useStore.getState().folders;
+    const ignoreIdentified = useStore.getState().hideIdentifierMessages;
 
     Object.values(folders)
       .sort((a, b) => a.order - b.order)
@@ -65,7 +69,8 @@ const ChatHistoryList = () => {
           title: chat.title,
           index: index,
           id: chat.id,
-          messageCount: getMessageCount(chat),
+          messageCount: getMessageCount(chat, ignoreIdentified),
+          longestChain: getLongestChainLength(chat, ignoreIdentified),
         };
 
         if (!chat.folder) {
@@ -128,7 +133,7 @@ const ChatHistoryList = () => {
   useEffect(() => {
     filterRef.current = filter;
     updateFolders();
-  }, [filter]);
+  }, [filter, hideIdentifierMessages]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     if (e.dataTransfer) {
@@ -176,12 +181,13 @@ const ChatHistoryList = () => {
             key={folderId}
           />
         ))}
-        {noChatFolders.map(({ title, index, id, messageCount }) => (
+        {noChatFolders.map(({ title, index, id, messageCount, longestChain }) => (
           <ChatHistory
             title={title}
             key={`${title}-${id}`}
             chatIndex={index}
             messageCount={messageCount}
+            longestChain={longestChain}
           />
         ))}
       </div>

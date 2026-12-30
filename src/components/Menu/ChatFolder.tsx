@@ -305,6 +305,7 @@ const ChatFolder = ({
               title={chat.title}
               chatIndex={chat.index}
               messageCount={chat.messageCount}
+              longestChain={chat.longestChain}
               key={`${chat.title}-${chat.index}`}
             />
           ))}

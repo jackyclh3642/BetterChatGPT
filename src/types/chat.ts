@@ -37,6 +37,7 @@ export interface ChatHistoryInterface {
   index: number;
   id: string;
   messageCount: number;
+  longestChain: number;
 }
 
 export interface ChatHistoryFolderInterface {
