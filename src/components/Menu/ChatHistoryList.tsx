@@ -5,6 +5,7 @@ import { shallow } from 'zustand/shallow';
 import ChatFolder from './ChatFolder';
 import ChatHistory from './ChatHistory';
 import ChatSearch from './ChatSearch';
+import { getMessageCount } from '@utils/chat';
 
 import {
   ChatHistoryInterface,
@@ -60,15 +61,18 @@ const ChatHistoryList = () => {
         )
           return;
 
+        const historyChat = {
+          title: chat.title,
+          index: index,
+          id: chat.id,
+          messageCount: getMessageCount(chat),
+        };
+
         if (!chat.folder) {
-          _noFolders.push({ title: chat.title, index: index, id: chat.id });
+          _noFolders.push(historyChat);
         } else {
           if (!_folders[chat.folder]) _folders[_chatFolderName] = [];
-          _folders[chat.folder].push({
-            title: chat.title,
-            index: index,
-            id: chat.id,
-          });
+          _folders[chat.folder].push(historyChat);
         }
       });
     }
@@ -172,8 +176,13 @@ const ChatHistoryList = () => {
             key={folderId}
           />
         ))}
-        {noChatFolders.map(({ title, index, id }) => (
-          <ChatHistory title={title} key={`${title}-${id}`} chatIndex={index} />
+        {noChatFolders.map(({ title, index, id, messageCount }) => (
+          <ChatHistory
+            title={title}
+            key={`${title}-${id}`}
+            chatIndex={index}
+            messageCount={messageCount}
+          />
         ))}
       </div>
       <div className='w-full h-10' />

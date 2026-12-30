@@ -304,6 +304,7 @@ const ChatFolder = ({
             <ChatHistory
               title={chat.title}
               chatIndex={chat.index}
+              messageCount={chat.messageCount}
               key={`${chat.title}-${chat.index}`}
             />
           ))}

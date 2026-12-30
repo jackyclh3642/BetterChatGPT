@@ -54,6 +54,15 @@ export const getMessages = (chat: ChatInterface) => {
   return messages;
 };
 
+export const getMessageCount = (chat: ChatInterface): number => {
+  const countChildren = (message: MessageInterface): number =>
+    message.children.reduce(
+      (total, child) => total + 1 + countChildren(child),
+      0
+    );
+  return countChildren(chat.messages);
+};
+
 export const simpleMustache = (template: string, prompts: Prompt[]) => {
   let result = template;
   prompts.forEach((prompt) => {

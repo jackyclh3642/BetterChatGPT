@@ -36,6 +36,7 @@ export interface ChatHistoryInterface {
   title: string;
   index: number;
   id: string;
+  messageCount: number;
 }
 
 export interface ChatHistoryFolderInterface {

@@ -21,7 +21,15 @@ const ChatHistoryClass = {
 };
 
 const ChatHistory = React.memo(
-  ({ title, chatIndex }: { title: string; chatIndex: number }) => {
+  ({
+    title,
+    chatIndex,
+    messageCount,
+  }: {
+    title: string;
+    chatIndex: number;
+    messageCount: number;
+  }) => {
     const initialiseNewChat = useInitialiseNewChat();
     const setCurrentChatIndex = useStore((state) => state.setCurrentChatIndex);
     const setChats = useStore((state) => state.setChats);
@@ -127,6 +135,14 @@ const ChatHistory = React.memo(
             />
           )}
         </div>
+        {messageCount > 0 && (
+          <span
+            className='relative z-20 shrink-0 text-[10px] leading-none text-gray-500 tabular-nums'
+            title={`${messageCount} messages (all branches)`}
+          >
+            {messageCount}
+          </span>
+        )}
         {active && (
           <div className='absolute flex right-1 z-10 text-gray-300 visible'>
             {isDelete || isEdit ? (
